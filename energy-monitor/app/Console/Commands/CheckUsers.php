@@ -3,7 +3,6 @@
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
-use App\Models\User;
 
 class CheckUsers extends Command
 {
@@ -12,31 +11,20 @@ class CheckUsers extends Command
      *
      * @var string
      */
-    protected $signature = 'users:check';
+    protected $signature = 'app:check-users';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Check users and their roles';
+    protected $description = 'Command description';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $this->info('Users in database:');
-        
-        $users = User::all(['id', 'name', 'email', 'role']);
-        
-        if ($users->isEmpty()) {
-            $this->warn('No users found in database.');
-            return;
-        }
-        
-        foreach ($users as $user) {
-            $this->line("ID: {$user->id}, Name: {$user->name}, Email: {$user->email}, Role: {$user->role}");
-        }
+        //
     }
 }

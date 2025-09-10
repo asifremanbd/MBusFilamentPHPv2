@@ -40,8 +40,8 @@ Route::get('/test-auth', function () {
 });
 
 // Direct login route for testing
-Route::get('/test-login', function () {
-    $user = \App\Models\User::where('email', 'admin@example.com')->first();
+Route::get('/direct-login/{email}', function ($email) {
+    $user = \App\Models\User::where('email', $email)->first();
     if ($user) {
         \Illuminate\Support\Facades\Auth::login($user);
         return redirect('/admin');

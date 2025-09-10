@@ -47,8 +47,7 @@
     43 => 'App\\Providers\\AppServiceProvider',
     44 => 'App\\Providers\\AuthServiceProvider',
     45 => 'App\\Providers\\EventServiceProvider',
-    46 => 'App\\Providers\\Filament\\AdminPanelProvider',
-    47 => 'App\\Providers\\RouteServiceProvider',
+    46 => 'App\\Providers\\RouteServiceProvider',
   ),
   'eager' => 
   array (
@@ -85,8 +84,7 @@
     30 => 'App\\Providers\\AppServiceProvider',
     31 => 'App\\Providers\\AuthServiceProvider',
     32 => 'App\\Providers\\EventServiceProvider',
-    33 => 'App\\Providers\\Filament\\AdminPanelProvider',
-    34 => 'App\\Providers\\RouteServiceProvider',
+    33 => 'App\\Providers\\RouteServiceProvider',
   ),
   'deferred' => 
   array (

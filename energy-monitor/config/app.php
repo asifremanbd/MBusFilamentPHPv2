@@ -169,7 +169,7 @@ return [
         // App\Providers\CacheServiceProvider::class,
         // App\Providers\DatabaseOptimizationServiceProvider::class,
         App\Providers\EventServiceProvider::class,
-        App\Providers\Filament\AdminPanelProvider::class,
+        // App\Providers\Filament\AdminPanelProvider::class,
         // App\Providers\PerformanceServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
     ])->toArray(),
