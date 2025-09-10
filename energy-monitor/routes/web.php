@@ -14,10 +14,39 @@ use Illuminate\Support\Facades\Route;
 */
 
 // Include temporary setup routes
-require __DIR__.'/temp.php';
+// require __DIR__.'/temp.php'; // Disabled after initial setup for security
 
 Route::get('/', function () {
-    return view('welcome');
+    return redirect('/admin/login');
+});
+
+// Test route for debugging authentication
+Route::get('/test-auth', function () {
+    if (auth()->check()) {
+        $user = auth()->user();
+        return response()->json([
+            'authenticated' => true,
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'role' => $user->role,
+                'isAdmin' => $user->isAdmin(),
+                'canAccessPanel' => $user->canAccessPanel(\Filament\Facades\Filament::getPanel('admin'))
+            ]
+        ]);
+    }
+    return response()->json(['authenticated' => false]);
+});
+
+// Direct login route for testing
+Route::get('/test-login', function () {
+    $user = \App\Models\User::where('email', 'admin@example.com')->first();
+    if ($user) {
+        \Illuminate\Support\Facades\Auth::login($user);
+        return redirect('/admin');
+    }
+    return 'User not found';
 });
 
 // Dashboard routes (protected by auth)
@@ -29,11 +58,16 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard/global', [App\Http\Controllers\DashboardController::class, 'globalDashboard'])
         ->name('dashboard.global');
     
-    Route::get('/dashboard/gateway/{gateway}', [App\Http\Controllers\DashboardController::class, 'gatewayDashboard'])
-        ->name('dashboard.gateway');
+    // Environment switcher routes
+    Route::post('/admin/environment/switch', [App\Http\Controllers\EnvironmentController::class, 'switch'])
+        ->name('admin.environment.switch');
+    Route::get('/admin/environment/current', [App\Http\Controllers\EnvironmentController::class, 'getCurrentMode'])
+        ->name('admin.environment.current');
+    
+    // Gateway dashboard route removed for simplified version
     
     // RTU Dashboard routes with proper middleware and authorization
-    Route::get('/dashboard/rtu/{gateway}', [App\Http\Controllers\RTUDashboardController::class, 'rtuDashboard'])
-        ->name('dashboard.rtu')
-        ->middleware(['auth', 'verified']);
+    // Route::get('/dashboard/rtu/{gateway}', [App\Http\Controllers\RTUDashboardController::class, 'rtuDashboard'])
+    //     ->name('dashboard.rtu')
+    //     ->middleware(['auth', 'verified']);
 });

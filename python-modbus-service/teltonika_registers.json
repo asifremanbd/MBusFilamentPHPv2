@@ -1,0 +1,39 @@
+{
+  "unit_id": 1,
+  "table": "input",
+  "endianness": "auto",
+  "points": {
+    "total_kwh": {
+      "address": 1153,
+      "words": 2,
+      "type": "float",
+      "description": "Total energy consumption in kWh",
+      "unit": "kWh",
+      "range": [0, null]
+    },
+    "total_active_power_w": {
+      "address": 1155,
+      "words": 2,
+      "type": "float",
+      "description": "Total active power in watts",
+      "unit": "W",
+      "range": [0, 50000]
+    },
+    "current_l1": {
+      "address": 1154,
+      "words": 2,
+      "type": "float",
+      "description": "Line 1 current (primary)",
+      "unit": "A",
+      "range": [0, 200]
+    },
+    "current_l1_alt": {
+      "address": 1157,
+      "words": 2,
+      "type": "float",
+      "description": "Line 1 current (alternative)",
+      "unit": "A",
+      "range": [0, 200]
+    }
+  }
+}

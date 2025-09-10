@@ -60,7 +60,21 @@ return [
             'engine' => null,
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // Connection pooling and performance optimizations
+                PDO::ATTR_PERSISTENT => env('DB_PERSISTENT', false),
+                PDO::ATTR_TIMEOUT => env('DB_TIMEOUT', 30),
+                PDO::MYSQL_ATTR_USE_BUFFERED_QUERY => true,
+                PDO::MYSQL_ATTR_INIT_COMMAND => "SET sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'",
             ]) : [],
+            // Connection pool settings
+            'pool' => [
+                'min_connections' => env('DB_POOL_MIN', 5),
+                'max_connections' => env('DB_POOL_MAX', 20),
+                'acquire_timeout' => env('DB_POOL_ACQUIRE_TIMEOUT', 30),
+                'timeout' => env('DB_POOL_TIMEOUT', 60),
+                'idle_timeout' => env('DB_POOL_IDLE_TIMEOUT', 300),
+                'size' => env('DB_POOL_SIZE', 10),
+            ],
         ],
 
         'pgsql' => [

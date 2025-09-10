@@ -4,9 +4,8 @@ namespace App\Filament\Widgets;
 
 use App\Models\Gateway;
 use App\Models\Device;
-use App\Models\Alert;
+use App\Models\AlertEvent;
 use App\Models\Reading;
-use App\Services\AlertService;
 use Filament\Widgets\StatsOverviewWidget as BaseWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
@@ -40,24 +39,26 @@ class GatewayStatsOverview extends BaseWidget
         // Get active devices (devices with recent readings in last hour)
         $activeDevices = $gateway->devices()
             ->whereHas('readings', function ($query) {
-                $query->where('timestamp', '>=', now()->subHour());
+                $query->where('ts', '>=', now()->subHour());
             })
             ->count();
         
         // Get active alerts for this gateway
-        $gatewayAlerts = Alert::whereIn('device_id', $gateway->devices()->pluck('id'))
-            ->where('resolved', false)
+        $gatewayAlerts = AlertEvent::whereIn('device_id', $gateway->devices()->pluck('id'))
+            ->where('is_resolved', false)
             ->count();
 
-        // Get signal strength with fallback
-        $signalStrength = $gateway->gsm_signal ?? -999;
-        $signalDisplay = $signalStrength === -999 ? 'Unknown' : $signalStrength . ' dBm';
+        // Get total gateway count
+        $totalGateways = Gateway::count();
+        $onlineGateways = Gateway::where('status', 'online')->count();
+
+
 
         return [
-            Stat::make('Communication Status', $this->getGatewayStatus($gateway))
-                ->description($gateway->name)
-                ->descriptionIcon('heroicon-o-signal')
-                ->color($this->getGatewayStatusColor($gateway))
+            Stat::make('Connected Gateways', $totalGateways)
+                ->description($onlineGateways . ' online gateways')
+                ->descriptionIcon('heroicon-o-server')
+                ->color($onlineGateways > 0 ? 'success' : 'danger')
                 ->icon('heroicon-o-wifi'),
 
             Stat::make('Connected Devices', $deviceCount)
@@ -71,40 +72,29 @@ class GatewayStatsOverview extends BaseWidget
                 ->descriptionIcon('heroicon-o-exclamation-triangle')
                 ->color($gatewayAlerts > 0 ? ($gatewayAlerts > 5 ? 'danger' : 'warning') : 'success'),
 
-            Stat::make('Signal Strength', $signalDisplay)
-                ->description('GSM Signal Quality')
-                ->descriptionIcon('heroicon-o-signal')
-                ->color($this->getSignalColor($signalStrength)),
+            Stat::make('Total Readings', $this->getTotalReadings($gateway))
+                ->description('Last 24 hours')
+                ->descriptionIcon('heroicon-o-chart-bar')
+                ->chart($this->getReadingsChart($gateway))
+                ->color('info'),
         ];
-    }
-
-    private function getGatewayStatus(Gateway $gateway): string
-    {
-        // Check if gateway has recent readings (within last 30 minutes)
-        $hasRecentData = $gateway->devices()
-            ->whereHas('readings', function ($query) {
-                $query->where('timestamp', '>=', now()->subMinutes(30));
-            })
-            ->exists();
-
-        return $hasRecentData ? 'Online' : 'Offline';
     }
 
     private function getGatewayStatusColor(Gateway $gateway): string
     {
-        $status = $this->getGatewayStatus($gateway);
-        return $status === 'Online' ? 'success' : 'danger';
+        return match ($gateway->status) {
+            'online' => 'success',
+            'offline' => 'danger',
+            'maintenance' => 'warning',
+            default => 'gray',
+        };
     }
 
-    private function getSignalColor(?int $signal): string
+    private function getTotalReadings(Gateway $gateway): int
     {
-        if (!$signal) return 'gray';
-        
-        return match (true) {
-            $signal >= -70 => 'success',
-            $signal >= -85 => 'warning',
-            default => 'danger',
-        };
+        return Reading::whereIn('device_id', $gateway->devices()->pluck('id'))
+            ->where('ts', '>=', now()->subDay())
+            ->count();
     }
 
     private function getDeviceActivityChart(Gateway $gateway): array
@@ -115,7 +105,7 @@ class GatewayStatsOverview extends BaseWidget
             $date = now()->subDays($i);
             $activeCount = $gateway->devices()
                 ->whereHas('readings', function ($query) use ($date) {
-                    $query->whereDate('timestamp', $date);
+                    $query->whereDate('ts', $date);
                 })
                 ->count();
             $data[] = $activeCount;
@@ -131,7 +121,7 @@ class GatewayStatsOverview extends BaseWidget
         for ($i = 6; $i >= 0; $i--) {
             $date = now()->subDays($i);
             $readingsCount = Reading::whereIn('device_id', $gateway->devices()->pluck('id'))
-                ->whereDate('timestamp', $date)
+                ->whereDate('ts', $date)
                 ->count();
             $data[] = $readingsCount;
         }

@@ -1,14 +1,16 @@
-# Python Modbus Polling Service
+# Teltonika RUT956 Modbus Polling Service
 
-A Python service that polls Modbus TCP devices and sends readings to a Laravel API endpoint.
+A Python service specifically configured for polling Teltonika RUT956 energy monitoring data via Modbus TCP and sending readings to a Laravel API endpoint.
 
 ## Features
 
-- **Modbus TCP Support**: Connects to Modbus TCP devices via IP address
-- **Multiple Data Types**: Supports float, int, uint16, uint32 data types
-- **Configurable Registers**: JSON-based configuration for devices and registers
-- **Scheduled Polling**: Runs every 30 minutes using APScheduler
-- **API Integration**: Sends readings to Laravel `/api/readings` endpoint
+- **Teltonika RUT956 Support**: Optimized for RUT956 energy monitoring registers
+- **Input Register Polling**: Uses Function 04 (Read Input Registers) for energy data
+- **Float Decoding**: Handles 32-bit float values with automatic endianness detection
+- **Health Monitoring**: Built-in health check endpoint for monitoring
+- **Diagnostic Tools**: Single-shot diagnostic for troubleshooting
+- **Environment Configuration**: All connection parameters configurable via environment variables
+- **API Integration**: Sends readings to Laravel `/api/parameter-readings` endpoint
 - **Comprehensive Logging**: Detailed logs for monitoring and debugging
 - **Error Handling**: Robust error handling with retry logic
 
@@ -23,46 +25,86 @@ pip install -r requirements.txt
 
 ### 2. Configure Environment Variables
 
-Create a `.env` file in the `python-modbus-service` directory:
+The `.env` file is already configured for Teltonika RUT956:
 
 ```env
 # Laravel API Configuration
-LARAVEL_API_URL=http://localhost:8000/api/readings
+LARAVEL_API_URL=http://127.0.0.1:8000/api/parameter-readings
 
-# Modbus Configuration
+# Modbus Configuration - Teltonika RUT956
+MODBUS_HOST=192.168.1.1
+MODBUS_PORT=502
+MODBUS_UNIT_ID=1
+MODBUS_TIMEOUT_MS=3000
+POLL_INTERVAL_MIN=30
+
+# Other settings
 MODBUS_CONFIG=config.json
-
-# Optional: Logging Level
 LOG_LEVEL=INFO
 ```
 
-### 3. Configure Devices
+### 3. Teltonika RUT956 Configuration
 
-Edit `config.json` to match your Modbus devices:
+The service is pre-configured for these Teltonika energy monitoring registers:
 
-```json
-[
-  {
-    "device_id": 1,
-    "ip": "192.168.100.10",
-    "port": 502,
-    "slave_id": 1,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Voltage (L-N)",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "V",
-        "description": "Line to Neutral Voltage"
-      }
-    ]
-  }
-]
-```
+- **1153**: Total kWh (32-bit float)
+- **1155**: Total Active Power (W) (32-bit float)  
+- **1157**: Voltage L1-N (32-bit float)
+- **1159**: Current L1 (32-bit float)
+
+All registers use **Function 04 (Read Input Registers)** with **Unit ID 1**.
 
 ## Usage
+
+### Teltonika Diagnostic (Recommended First Step)
+
+Run the diagnostic to test your Teltonika RUT956 connection:
+
+```bash
+python teltonika_diagnostic.py
+```
+
+**Good Output Example:**
+```
+======================================================================
+TELTONIKA RUT956 MODBUS DIAGNOSTIC
+======================================================================
+Host: 192.168.1.1:502
+Unit ID: 1
+Timeout: 3.0s
+Function: 04 (Read Input Registers)
+
+Connecting to device...
+✅ TCP connection established
+
+Testing register 1153 (Total kWh)...
+  Raw words: 4248 15729 (hex) = 16968 15729 (dec)
+  Big-endian float: 1234.567 kWh
+  Word-swapped float: 2.345e+20 kWh
+  ✅ Chosen: big_endian = 1234.567 kWh (IN RANGE)
+
+Testing register 1155 (Total Active Power)...
+  Raw words: 4512 8192 (hex) = 18192 8192 (dec)
+  Big-endian float: 2500.000 W
+  Word-swapped float: 1.234e+15 W
+  ✅ Chosen: big_endian = 2500.000 W (IN RANGE)
+
+Testing register 1157 (Voltage L1-N)...
+  Raw words: 4358 0 (hex) = 17240 0 (dec)
+  Big-endian float: 230.000 V
+  Word-swapped float: 0.000 V
+  ✅ Chosen: big_endian = 230.000 V (IN RANGE)
+
+Testing register 1159 (Current L1)...
+  Raw words: 4140 0 (hex) = 16704 0 (dec)
+  Big-endian float: 12.500 A
+  Word-swapped float: 0.000 A
+  ✅ Chosen: big_endian = 12.500 A (IN RANGE)
+
+🎉 DIAGNOSTIC PASSED
+Endianness preference: big_endian
+Summary: OK - All 4 registers read successfully
+```
 
 ### Single Polling Cycle
 
@@ -80,18 +122,15 @@ Run the scheduler for continuous polling every 30 minutes:
 python scheduler.py
 ```
 
-### Using Environment Variables
+### Health Check Server
+
+Start the health monitoring server:
 
 ```bash
-# Set custom API URL
-export LARAVEL_API_URL=http://your-laravel-app.com/api/readings
-
-# Set custom config file
-export MODBUS_CONFIG=my_devices.json
-
-# Run the service
-python scheduler.py
+python health_server.py
 ```
+
+Then check health at: `http://localhost:5000/health/modbus`
 
 ## Configuration
 
@@ -124,6 +163,54 @@ Each register has the following properties:
 - **uint16**: 16-bit unsigned integer
 - **uint32**: 32-bit unsigned integer (requires 2 registers)
 
+## Health Monitoring
+
+### Health Check Endpoint
+
+The service includes a Flask-based health check server:
+
+```bash
+python health_server.py
+```
+
+**Health Endpoint**: `GET /health/modbus`
+
+**Successful Response (200 OK):**
+```json
+{
+  "host": "192.168.1.1",
+  "port": 502,
+  "unit_id": 1,
+  "register": 1157,
+  "success": true,
+  "error": null,
+  "raw_words": [4358, 0],
+  "big_endian_float": 230.0,
+  "word_swapped_float": 0.0,
+  "chosen_endianness": "big_endian",
+  "chosen_value": 230.0,
+  "valid": true
+}
+```
+
+**Failed Response (503 Service Unavailable):**
+```json
+{
+  "host": "192.168.1.1",
+  "port": 502,
+  "unit_id": 1,
+  "register": 1157,
+  "success": false,
+  "error": "TCP connection failed",
+  "raw_words": null,
+  "big_endian_float": null,
+  "word_swapped_float": null,
+  "chosen_endianness": "big_endian",
+  "chosen_value": null,
+  "valid": false
+}
+```
+
 ## API Integration
 
 The service sends readings to the Laravel API in this format:
@@ -131,13 +218,13 @@ The service sends readings to the Laravel API in this format:
 ```json
 {
   "device_id": 1,
-  "parameter": "Voltage (L-N)",
-  "value": 228.6,
+  "parameter": "voltage_l1_n",
+  "value": 230.0,
   "unit": "V",
-  "timestamp": "2025-07-08T16:00:00Z",
-  "register_address": 40001,
+  "timestamp": "2025-08-30T16:00:00Z",
+  "register_address": 1157,
   "data_type": "float",
-  "description": "Line to Neutral Voltage"
+  "description": "Line 1 to neutral voltage"
 }
 ```
 
@@ -165,22 +252,53 @@ The service includes robust error handling:
 
 ## Troubleshooting
 
-### Common Issues
+### Diagnostic Error Messages
 
-1. **Connection Refused**
-   - Check if the Modbus device is accessible
-   - Verify IP address and port
-   - Check firewall settings
+**"TCP connection failed"**
+- Check if RUT956 is powered on and connected to network
+- Verify IP address (default: 192.168.1.1)
+- Check if Modbus TCP Server is enabled in RUT956 web interface
+- Verify firewall settings
 
-2. **Register Read Errors**
-   - Verify register addresses
-   - Check if device supports the register
-   - Verify data type configuration
+**"Modbus error: IllegalAddress"**
+- Register 1025 exists but is disabled - this is normal, ignore it
+- Registers 1153, 1155, 1157, 1159 should be enabled in RUT956
+- Check RUT956 Modbus configuration in web interface
 
-3. **API Communication Errors**
-   - Check Laravel API endpoint
-   - Verify network connectivity
-   - Check API authentication
+**"No valid endianness found"**
+- Values are outside expected ranges
+- Check RUT956 energy monitoring configuration
+- Verify actual voltage/current values are reasonable
+
+**"Neither endianness produces valid value"**
+- Register may not contain energy data
+- Check RUT956 energy monitoring setup
+- Verify energy meter is connected to RUT956
+
+### Expected Value Ranges
+
+The diagnostic checks these ranges:
+- **voltage_l1_n**: 180–260 V (typical mains voltage)
+- **current_l1**: 0–200 A (reasonable current range)
+- **total_active_power_w**: 0–50,000 W (up to 50kW)
+- **total_kwh**: ≥ 0 (non-negative energy consumption)
+
+### Common Teltonika Issues
+
+1. **Modbus TCP Server Disabled**
+   - Log into RUT956 web interface
+   - Go to Services → Modbus → Modbus TCP Server
+   - Enable the service and set port to 502
+
+2. **Energy Monitoring Not Configured**
+   - Check Services → Energy Monitor
+   - Verify energy meter connection
+   - Enable required data sources
+
+3. **Wrong Register Addresses**
+   - Different RUT956 firmware versions may have different addresses
+   - Check your specific firmware documentation
+   - Use diagnostic to test different addresses
 
 ### Debug Mode
 
@@ -188,16 +306,7 @@ Enable debug logging:
 
 ```bash
 export LOG_LEVEL=DEBUG
-python poller.py
-```
-
-### Test Configuration
-
-Test your configuration without sending to API:
-
-```bash
-# Modify poller.py to add test mode
-python poller.py --test
+python teltonika_diagnostic.py
 ```
 
 ## Production Deployment
@@ -273,51 +382,70 @@ For issues and questions:
 3. Test network connectivity
 4. Review API endpoint status 
 
-## **🎯 NEXT STEPS - Complete Database Setup & API Security**
+## Register Map Configuration
 
-You're currently at **Step 9** with these immediate tasks:
+The service uses `teltonika_registers.json` for register definitions:
 
-### **1. Database Configuration (URGENT)**
-From the conversation summary, you need to:
-
-1. **Create `.env` file** in the `energy-monitor/` directory
-2. **Configure database settings** for your XAMPP MySQL:
-   ```env
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=energy_monitor
-   DB_USERNAME=root
-   DB_PASSWORD=asifreman
-   ```
-
-3. **Create database** in phpMyAdmin called `energy_monitor`
-
-### **2. Run Database Migrations**
-Once the database is configured:
-```bash
-cd energy-monitor
-php artisan migrate
-php artisan db:seed
+```json
+{
+  "unit_id": 1,
+  "table": "input",
+  "endianness": "auto",
+  "points": {
+    "total_kwh": {
+      "address": 1153,
+      "words": 2,
+      "type": "float",
+      "description": "Total energy consumption in kWh",
+      "unit": "kWh",
+      "range": [0, null]
+    },
+    "total_active_power_w": {
+      "address": 1155,
+      "words": 2,
+      "type": "float",
+      "description": "Total active power in watts", 
+      "unit": "W",
+      "range": [0, 50000]
+    },
+    "voltage_l1_n": {
+      "address": 1157,
+      "words": 2,
+      "type": "float",
+      "description": "Line 1 to neutral voltage",
+      "unit": "V",
+      "range": [180, 260]
+    },
+    "current_l1": {
+      "address": 1159,
+      "words": 2,
+      "type": "float",
+      "description": "Line 1 current",
+      "unit": "A",
+      "range": [0, 200]
+    }
+  }
+}
 ```
 
-### **3. Complete API Security (Step 9)**
-- Generate API token for Python service
-- Update Python service with authentication
-- Test secured API connection
+## Quick Start
 
-### **4. Final Polish (Step 10)**
-- User profile management
-- Alert resolution features
-- Mobile responsiveness
+1. **Run diagnostic first:**
+   ```bash
+   python teltonika_diagnostic.py
+   ```
 
-## **🚀 IMMEDIATE ACTION NEEDED**
+2. **If diagnostic passes, start polling:**
+   ```bash
+   python poller.py
+   ```
 
-Would you like me to:
+3. **For continuous monitoring:**
+   ```bash
+   python scheduler.py
+   ```
 
-1. **Help you create the `.env` file** with proper database configuration?
-2. **Guide you through the database setup** in phpMyAdmin?
-3. **Run the migrations** once database is ready?
-4. **Complete the API security setup**?
-
-Which would you like to tackle first? The database configuration is the most critical blocker right now. 
+4. **For health monitoring:**
+   ```bash
+   python health_server.py
+   ``` 

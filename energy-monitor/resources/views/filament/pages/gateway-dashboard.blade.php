@@ -44,7 +44,7 @@
                     <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
                         Please select a gateway from the dropdown above to view monitoring data.
                     </p>
-                    @if(\App\Models\Gateway::count() === 0)
+                    @if(\App\Models\Gateway::forCurrentEnvironment()->count() === 0)
                         <p class="text-sm text-gray-500 dark:text-gray-400">
                             <a href="{{ route('filament.admin.resources.gateways.create') }}" 
                                class="text-blue-600 hover:text-blue-800 underline">

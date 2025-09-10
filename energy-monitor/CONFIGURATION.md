@@ -98,11 +98,3 @@ $user = User::first();
 $user->phone = '+1234567890';
 $user->save();
 ```
-
-## Production Considerations
-
-1. **Use Redis for Queues**: Better performance than database queues
-2. **Configure Horizon**: For queue monitoring (Laravel Horizon)
-3. **Set up Supervisor**: To keep queue workers running
-4. **Configure Logging**: Proper log rotation and monitoring
-5. **SSL Certificate**: Enable HTTPS for production 

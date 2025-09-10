@@ -1,6 +1,7 @@
 @php
     $currentGateway = $gateway ?? null;
-    $availableGateways = \App\Models\Gateway::where('communication_status', '!=', 'offline')
+    $availableGateways = \App\Models\Gateway::forCurrentEnvironment()
+        ->where('communication_status', '!=', 'offline')
         ->orderBy('name')
         ->get();
 @endphp

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Alert extends Model
 {
@@ -14,53 +15,40 @@ class Alert extends Model
         'parameter_name',
         'value',
         'severity',
-        'timestamp',
-        'resolved',
-        'resolved_by',
-        'resolved_at',
         'message',
+        'acknowledged',
+        'acknowledged_at',
+        'acknowledged_by',
     ];
 
     protected $casts = [
-        'value' => 'decimal:4',
-        'timestamp' => 'datetime',
-        'resolved' => 'boolean',
-        'resolved_at' => 'datetime',
+        'value' => 'decimal:2',
+        'acknowledged' => 'boolean',
+        'acknowledged_at' => 'datetime',
     ];
 
-    public function device()
+    public function device(): BelongsTo
     {
         return $this->belongsTo(Device::class);
     }
 
-    public function resolvedBy()
+    public function acknowledgedByUser(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'resolved_by');
+        return $this->belongsTo(User::class, 'acknowledged_by');
     }
 
-    public function gateway()
+    public function scopeUnacknowledged($query)
     {
-        return $this->hasOneThrough(Gateway::class, Device::class, 'id', 'id', 'device_id', 'gateway_id');
+        return $query->where('acknowledged', false);
     }
 
-    /**
-     * Get the severity color for UI display
-     */
-    public function getSeverityColorAttribute(): string
+    public function scopeBySeverity($query, $severity)
     {
-        return match($this->severity) {
-            'critical' => 'danger',
-            'warning' => 'warning',
-            'info' => 'info',
-            default => 'secondary'
-        };
+        return $query->where('severity', $severity);
     }
 
-    /**
-     * Check if alert is active (not resolved)
-     */
-    public function isActive(): bool
+    public function scopeForDevice($query, $deviceId)
     {
-        return !$this->resolved;
+        return $query->where('device_id', $deviceId);
     }
 }

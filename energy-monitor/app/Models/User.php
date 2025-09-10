@@ -98,6 +98,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Determine if the user can access the Filament admin panel
+     */
+    public function canAccessPanel(\Filament\Panel $panel): bool
+    {
+        return $this->isAdmin() || $this->isOperator();
+    }
+
+    /**
      * Check if user is an operator
      */
     public function isOperator(): bool
@@ -106,129 +114,27 @@ class User extends Authenticatable
     }
 
     /**
-     * Get devices assigned to this user
-     */
-    public function getAssignedDevices()
-    {
-        return $this->belongsToMany(Device::class, 'user_device_assignments')
-                    ->withPivot(['assigned_at', 'assigned_by'])
-                    ->withTimestamps();
-    }
-
-    /**
-     * Get device assignments for this user
-     */
-    public function deviceAssignments()
-    {
-        return $this->hasMany(UserDeviceAssignment::class);
-    }
-
-    /**
-     * Get gateway assignments for this user
-     */
-    public function gatewayAssignments()
-    {
-        return $this->hasMany(UserGatewayAssignment::class);
-    }
-
-    /**
-     * Get assigned device IDs for this user
-     */
-    public function getAssignedDeviceIds(): array
-    {
-        if ($this->isAdmin()) {
-            return Device::pluck('id')->toArray();
-        }
-
-        return $this->deviceAssignments()->pluck('device_id')->toArray();
-    }
-
-    /**
-     * Get assigned gateway IDs for this user
-     */
-    public function getAssignedGatewayIds(): array
-    {
-        if ($this->isAdmin()) {
-            return Gateway::pluck('id')->toArray();
-        }
-
-        return $this->gatewayAssignments()->pluck('gateway_id')->toArray();
-    }
-
-    /**
-     * Check if user can access a specific device
+     * Simplified access control - admins can access everything, operators can access all data
      */
     public function canAccessDevice(int $deviceId): bool
     {
-        if ($this->isAdmin()) {
-            return true;
-        }
-
-        return in_array($deviceId, $this->getAssignedDeviceIds());
+        return true; // Simplified: all authenticated users can access all devices
     }
 
     /**
-     * Check if user can access a specific gateway
+     * Simplified access control - admins can access everything, operators can access all data
      */
     public function canAccessGateway(int $gatewayId): bool
     {
-        if ($this->isAdmin()) {
-            return true;
-        }
-
-        return in_array($gatewayId, $this->getAssignedGatewayIds());
+        return true; // Simplified: all authenticated users can access all gateways
     }
 
     /**
-     * Get dashboard configurations for this user
+     * Get assigned devices for the user (simplified version - returns all devices)
      */
-    public function dashboardConfigs()
+    public function getAssignedDevices()
     {
-        return $this->hasMany(UserDashboardConfig::class);
-    }
-
-    /**
-     * Get dashboard access logs for this user
-     */
-    public function accessLogs()
-    {
-        return $this->hasMany(DashboardAccessLog::class);
-    }
-
-    /**
-     * Get alerts for devices assigned to this user
-     */
-    public function getAssignedAlerts()
-    {
-        if ($this->isAdmin()) {
-            return Alert::query();
-        }
-
-        $assignedDeviceIds = $this->getAssignedDevices()->pluck('devices.id');
-        return Alert::whereIn('device_id', $assignedDeviceIds);
-    }
-
-    /**
-     * Check if user should receive notification for given alert
-     */
-    public function shouldReceiveAlert(Alert $alert): bool
-    {
-        // Operators don't receive email notifications
-        if ($this->isOperator()) {
-            return false;
-        }
-
-        // Check if user has email notifications enabled
-        if (!$this->email_notifications) {
-            // Critical alerts bypass the email_notifications preference
-            return $alert->severity === 'critical';
-        }
-
-        // Check critical-only preference
-        if ($this->notification_critical_only) {
-            return $alert->severity === 'critical';
-        }
-
-        return true;
+        // Simplified: return all devices for all users
+        return \App\Models\Device::query();
     }
 }

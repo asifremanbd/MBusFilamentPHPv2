@@ -1,0 +1,43 @@
+# Systemd service file for Energy Monitor Queue Workers
+# Place this file in /etc/systemd/system/
+# Enable with: sudo systemctl enable energy-monitor-worker
+# Start with: sudo systemctl start energy-monitor-worker
+
+[Unit]
+Description=Energy Monitor Queue Worker
+After=network.target mysql.service redis.service
+Requires=mysql.service redis.service
+
+[Service]
+User=www-data
+Group=www-data
+Restart=always
+RestartSec=3
+ExecStart=/usr/bin/php /var/www/energy-monitor/artisan queue:work --sleep=3 --tries=3 --max-time=3600 --timeout=300
+ExecReload=/bin/kill -USR2 $MAINPID
+KillMode=mixed
+KillSignal=SIGTERM
+TimeoutStopSec=30
+
+# Environment
+Environment=HOME=/var/www
+Environment=USER=www-data
+WorkingDirectory=/var/www/energy-monitor
+
+# Security
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/www/energy-monitor/storage
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=energy-monitor-worker
+
+[Install]
+WantedBy=multi-user.target

@@ -6,7 +6,6 @@ use App\Filament\Resources\ReadingResource\Pages;
 use App\Filament\Resources\ReadingResource\RelationManagers;
 use App\Models\Reading;
 use App\Models\Device;
-use App\Models\Register;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -21,6 +20,8 @@ class ReadingResource extends Resource
     protected static ?string $model = Reading::class;
 
     protected static ?string $navigationIcon = 'heroicon-o-chart-bar';
+    
+    protected static ?string $navigationLabel = 'All Events';
     
     protected static ?string $navigationGroup = 'Monitoring & Alerts';
     
@@ -47,18 +48,24 @@ class ReadingResource extends Resource
                     ->label('Device')
                     ->searchable()
                     ->sortable(),
-                Tables\Columns\TextColumn::make('register.parameter_name')
-                    ->label('Parameter')
-                    ->searchable()
-                    ->sortable(),
-                Tables\Columns\TextColumn::make('value')
-                    ->label('Value')
+                Tables\Columns\TextColumn::make('voltage')
+                    ->label('Voltage (V)')
                     ->numeric(decimalPlaces: 2)
                     ->sortable(),
-                Tables\Columns\TextColumn::make('register.unit')
-                    ->label('Unit')
-                    ->searchable(),
-                Tables\Columns\TextColumn::make('timestamp')
+                Tables\Columns\TextColumn::make('current')
+                    ->label('Current (A)')
+                    ->numeric(decimalPlaces: 2)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('power_kw')
+                    ->label('Power (kW)')
+                    ->numeric(decimalPlaces: 4)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('energy_kwh')
+                    ->label('Energy (kWh)')
+                    ->numeric(decimalPlaces: 4)
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('ts')
+                    ->label('Timestamp')
                     ->dateTime()
                     ->sortable()
                     ->toggleable(),
@@ -72,11 +79,8 @@ class ReadingResource extends Resource
                     ->relationship('device', 'name')
                     ->searchable()
                     ->preload(),
-                SelectFilter::make('register_id')
-                    ->relationship('register', 'parameter_name')
-                    ->searchable()
-                    ->preload(),
-                Tables\Filters\Filter::make('timestamp')
+                Tables\Filters\Filter::make('ts')
+                    ->label('Timestamp')
                     ->form([
                         Forms\Components\DatePicker::make('from'),
                         Forms\Components\DatePicker::make('until'),
@@ -85,11 +89,11 @@ class ReadingResource extends Resource
                         return $query
                             ->when(
                                 $data['from'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('timestamp', '>=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('ts', '>=', $date),
                             )
                             ->when(
                                 $data['until'],
-                                fn (Builder $query, $date): Builder => $query->whereDate('timestamp', '<=', $date),
+                                fn (Builder $query, $date): Builder => $query->whereDate('ts', '<=', $date),
                             );
                     }),
             ])
@@ -102,7 +106,7 @@ class ReadingResource extends Resource
             ->emptyStateActions([
                 // No create action for read-only resource
             ])
-            ->defaultSort('timestamp', 'desc');
+            ->defaultSort('ts', 'desc');
     }
     
     public static function getRelations(): array
@@ -117,6 +121,7 @@ class ReadingResource extends Resource
         return [
             'index' => Pages\ListReadings::route('/'),
             'create' => Pages\CreateReading::route('/create'),
+            'view' => Pages\ViewReading::route('/{record}'),
             'edit' => Pages\EditReading::route('/{record}/edit'),
         ];
     }    

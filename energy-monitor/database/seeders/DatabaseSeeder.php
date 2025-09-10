@@ -12,8 +12,11 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([
-            DemoDataSeeder::class,
-        ]);
+        // Check if we should run demo data seeding
+        if (config('app.env') === 'demo' || env('SEED_DEMO_DATA', false)) {
+            $this->call([
+                ComprehensiveDemoSeeder::class,
+            ]);
+        }
     }
 }

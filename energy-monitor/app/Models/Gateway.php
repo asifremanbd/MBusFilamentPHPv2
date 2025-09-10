@@ -4,110 +4,126 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Session;
+use App\Traits\OptimizedQueries;
 
 class Gateway extends Model
 {
-    use HasFactory;
+    use HasFactory, OptimizedQueries;
 
     protected $fillable = [
+        'site_id',
         'name',
-        'fixed_ip',
-        'sim_number',
-        'gsm_signal',
-        'gnss_location',
-        // RTU-specific fields
-        'gateway_type',
-        'wan_ip',
-        'sim_iccid',
-        'sim_apn',
-        'sim_operator',
-        'cpu_load',
-        'memory_usage',
-        'uptime_hours',
-        'rssi',
-        'rsrp',
-        'rsrq',
-        'sinr',
-        'di1_status',
-        'di2_status',
-        'do1_status',
-        'do2_status',
-        'analog_input_voltage',
-        'last_system_update',
-        'communication_status'
+        'ip_host',
+        'port',
+        'server_id',
+        'status',
+        'last_seen_at',
     ];
 
     protected $casts = [
-        'last_system_update' => 'datetime',
-        'cpu_load' => 'float',
-        'memory_usage' => 'float',
-        'uptime_hours' => 'integer',
-        'analog_input_voltage' => 'float',
-        'di1_status' => 'boolean',
-        'di2_status' => 'boolean',
-        'do1_status' => 'boolean',
-        'do2_status' => 'boolean'
+        'port' => 'integer',
+        'server_id' => 'integer',
+        'status' => 'string',
+        'last_seen_at' => 'datetime',
     ];
 
-    public function devices()
+    public static function rules(): array
+    {
+        return [
+            'site_id' => 'required|exists:sites,id',
+            'name' => 'required|string|max:255',
+            'ip_host' => 'required|ip',
+            'port' => 'required|integer|min:1|max:65535',
+            'server_id' => 'required|integer|min:1|max:247|unique:gateways,server_id',
+            'status' => 'in:online,offline,error',
+        ];
+    }
+
+    public static function rulesForUpdate($id): array
+    {
+        $rules = self::rules();
+        $rules['server_id'] = 'required|integer|min:1|max:247|unique:gateways,server_id,' . $id;
+        return $rules;
+    }
+
+    public function site(): BelongsTo
+    {
+        return $this->belongsTo(Site::class);
+    }
+
+    public function devices(): HasMany
     {
         return $this->hasMany(Device::class);
     }
 
-    /**
-     * Check if this gateway is an RTU gateway (Teltonika RUT956)
-     */
-    public function isRTUGateway(): bool
+    public function activeDevices(): HasMany
     {
-        return $this->gateway_type === 'teltonika_rut956';
+        return $this->hasMany(Device::class)->where('status', 'online');
     }
 
-    /**
-     * Calculate system health score based on various metrics
-     */
-    public function getSystemHealthScore(): int
+    public function devicesWithLatestReadings(): HasMany
     {
-        $score = 100;
-        
-        // Deduct points for high CPU usage
-        if ($this->cpu_load > 80) {
-            $score -= 20;
-        }
-        
-        // Deduct points for high memory usage
-        if ($this->memory_usage > 90) {
-            $score -= 30;
-        }
-        
-        // Deduct points for communication issues
-        if ($this->communication_status !== 'online') {
-            $score -= 50;
-        }
-        
-        return max(0, $score);
+        return $this->hasMany(Device::class)->with('latestReading');
     }
 
-    /**
-     * Get signal quality status based on RSSI value
-     */
-    public function getSignalQualityStatus(): string
+    public function isOnline(): bool
     {
-        if ($this->rssi === null) {
-            return 'unknown';
+        return $this->status === 'online';
+    }
+
+    public function scopeOnline($query)
+    {
+        return $query->where('status', 'online');
+    }
+
+    public function scopeOffline($query)
+    {
+        return $query->where('status', 'offline');
+    }
+
+    public function scopeWithDeviceCount($query)
+    {
+        return $query->withCount('devices');
+    }
+
+    public function scopeWithActiveDeviceCount($query)
+    {
+        return $query->withCount(['devices as active_devices_count' => function ($query) {
+            $query->where('status', 'online');
+        }]);
+    }
+
+    public function scopeForDashboard($query)
+    {
+        return $query->with(['site', 'devices' => function ($query) {
+            $query->select('id', 'gateway_id', 'name', 'type', 'status')
+                  ->with('latestReading:id,device_id,ts,power_kw,energy_kwh');
+        }]);
+    }
+
+    public function updateConnectivityStatus(): void
+    {
+        $isReachable = $this->checkConnectivity();
+        
+        $this->update([
+            'status' => $isReachable ? 'online' : 'offline',
+            'last_seen_at' => $isReachable ? now() : $this->last_seen_at,
+        ]);
+    }
+
+    public function checkConnectivity(): bool
+    {
+        $connection = @fsockopen($this->ip_host, $this->port, $errno, $errstr, 5);
+        
+        if ($connection) {
+            fclose($connection);
+            return true;
         }
         
-        if ($this->rssi > -70) {
-            return 'excellent';
-        }
-        
-        if ($this->rssi > -85) {
-            return 'good';
-        }
-        
-        if ($this->rssi > -100) {
-            return 'fair';
-        }
-        
-        return 'poor';
+        return false;
     }
 }

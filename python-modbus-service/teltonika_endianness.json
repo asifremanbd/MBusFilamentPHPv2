@@ -1,0 +1,5 @@
+{
+  "endianness": "word_swapped",
+  "host": "192.168.1.1",
+  "determined_at": "nt.times_result(user=0.171875, system=0.078125, children_user=0.0, children_system=0.0, elapsed=0.0)"
+}

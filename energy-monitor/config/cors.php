@@ -19,11 +19,15 @@ return [
 
     'allowed_methods' => ['*'],
 
-    'allowed_origins' => ['*'],
+    'allowed_origins' => env('APP_ENV') === 'production' 
+        ? explode(',', env('CORS_ALLOWED_ORIGINS', ''))
+        : ['*'],
 
     'allowed_origins_patterns' => [],
 
-    'allowed_headers' => ['*'],
+    'allowed_headers' => env('APP_ENV') === 'production'
+        ? ['Accept', 'Authorization', 'Content-Type', 'X-Requested-With', 'X-CSRF-TOKEN']
+        : ['*'],
 
     'exposed_headers' => [],
 

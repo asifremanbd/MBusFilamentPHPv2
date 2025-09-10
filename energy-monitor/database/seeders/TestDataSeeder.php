@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\Alert;
 use App\Models\Device;
 use App\Models\Gateway;
+use App\Models\Site;
 use App\Models\User;
-use App\Models\UserDeviceAssignment;
+// UserDeviceAssignment removed for simplified version
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
@@ -72,164 +72,95 @@ class TestDataSeeder extends Seeder
             ]
         );
 
-        // Create gateways
+        // Create sites first
+        $site1 = Site::firstOrCreate(
+            ['name' => 'Main Site'],
+            [
+                'address' => 'Flintbek, Germany',
+                'timezone' => 'Europe/Berlin',
+            ]
+        );
+
+        $site2 = Site::firstOrCreate(
+            ['name' => 'Test Site'],
+            [
+                'address' => 'Los Angeles, CA, USA',
+                'timezone' => 'America/Los_Angeles',
+            ]
+        );
+
+        // Create gateways with new schema
         $gateway1 = Gateway::firstOrCreate(
             ['name' => 'OEMIA Gateway 1'],
             [
-                'fixed_ip' => '10.225.57.5',
-                'sim_number' => '00467191031035460',
-                'gsm_signal' => -70,
-                'gnss_location' => '54.7753, 9.9348', // Flintbek, Germany coordinates
+                'site_id' => $site1->id,
+                'ip_host' => '10.225.57.5',
+                'port' => 502,
+                'server_id' => 1,
+                'status' => 'online',
             ]
         );
 
         $gateway2 = Gateway::firstOrCreate(
             ['name' => 'Test Gateway 2'],
             [
-                'fixed_ip' => '192.168.1.101',
-                'sim_number' => '987654321',
-                'gsm_signal' => -65,
-                'gnss_location' => '34.0522, -118.2437',
+                'site_id' => $site2->id,
+                'ip_host' => '192.168.1.101',
+                'port' => 502,
+                'server_id' => 2,
+                'status' => 'offline',
             ]
         );
 
-        // Create devices
+        // Create devices with new schema
         $device1 = Device::firstOrCreate(
-            ['name' => 'Device 1', 'gateway_id' => $gateway1->id],
+            ['name' => 'Power Meter 1', 'gateway_id' => $gateway1->id],
             [
-                'slave_id' => 1,
-                'location_tag' => 'Building A, Room 101',
+                'type' => 'energy_meter',
+                'register_map' => [
+                    'voltage' => ['address' => 40001, 'type' => 'float'],
+                    'current' => ['address' => 40003, 'type' => 'float'],
+                    'power' => ['address' => 40005, 'type' => 'float']
+                ],
             ]
         );
 
         $device2 = Device::firstOrCreate(
-            ['name' => 'Device 2', 'gateway_id' => $gateway1->id],
+            ['name' => 'Water Meter 1', 'gateway_id' => $gateway1->id],
             [
-                'slave_id' => 2,
-                'location_tag' => 'Building A, Room 102',
+                'type' => 'pulse_counter',
+                'register_map' => [
+                    'flow_rate' => ['address' => 40001, 'type' => 'float'],
+                    'total_volume' => ['address' => 40003, 'type' => 'float']
+                ],
             ]
         );
 
         $device3 = Device::firstOrCreate(
-            ['name' => 'Device 3', 'gateway_id' => $gateway2->id],
+            ['name' => 'AC Unit 1', 'gateway_id' => $gateway2->id],
             [
-                'slave_id' => 1,
-                'location_tag' => 'Building B, Room 201',
+                'type' => 'sensor',
+                'register_map' => [
+                    'temperature' => ['address' => 40001, 'type' => 'float'],
+                    'power_consumption' => ['address' => 40003, 'type' => 'float']
+                ],
             ]
         );
 
         $device4 = Device::firstOrCreate(
-            ['name' => 'Device 4', 'gateway_id' => $gateway2->id],
+            ['name' => 'Heater 1', 'gateway_id' => $gateway2->id],
             [
-                'slave_id' => 2,
-                'location_tag' => 'Building B, Room 202',
+                'type' => 'other',
+                'register_map' => [
+                    'temperature' => ['address' => 40001, 'type' => 'float'],
+                    'power_consumption' => ['address' => 40003, 'type' => 'float']
+                ],
             ]
         );
 
-        // Create device assignments
-        UserDeviceAssignment::firstOrCreate(
-            ['user_id' => $operator1->id, 'device_id' => $device1->id],
-            ['assigned_by' => $admin1->id]
-        );
-
-        UserDeviceAssignment::firstOrCreate(
-            ['user_id' => $operator1->id, 'device_id' => $device2->id],
-            ['assigned_by' => $admin1->id]
-        );
-
-        UserDeviceAssignment::firstOrCreate(
-            ['user_id' => $operator2->id, 'device_id' => $device3->id],
-            ['assigned_by' => $admin1->id]
-        );
-
-        UserDeviceAssignment::firstOrCreate(
-            ['user_id' => $operator2->id, 'device_id' => $device4->id],
-            ['assigned_by' => $admin1->id]
-        );
-
-        // Create alerts
-        $this->createAlerts($device1, $device2, $device3, $device4);
+        // Device assignments removed for simplified version
+        // Alert creation removed - using new AlertEvent/AlertRule system instead
     }
 
-    /**
-     * Create sample alerts for testing
-     */
-    private function createAlerts($device1, $device2, $device3, $device4): void
-    {
-        // Create alerts for device 1
-        Alert::firstOrCreate(
-            [
-                'device_id' => $device1->id,
-                'parameter_name' => 'voltage',
-                'value' => 250,
-                'severity' => 'warning',
-            ],
-            [
-                'timestamp' => now()->subHours(2),
-                'resolved' => false,
-                'message' => 'Voltage out of normal range',
-            ]
-        );
 
-        Alert::firstOrCreate(
-            [
-                'device_id' => $device1->id,
-                'parameter_name' => 'temperature',
-                'value' => 85,
-                'severity' => 'critical',
-            ],
-            [
-                'timestamp' => now()->subHours(1),
-                'resolved' => false,
-                'message' => 'Temperature critically high',
-            ]
-        );
-
-        // Create alerts for device 2
-        Alert::firstOrCreate(
-            [
-                'device_id' => $device2->id,
-                'parameter_name' => 'current',
-                'value' => 15,
-                'severity' => 'info',
-            ],
-            [
-                'timestamp' => now()->subHours(5),
-                'resolved' => true,
-                'resolved_by' => 1,
-                'resolved_at' => now()->subHours(4),
-                'message' => 'Current slightly elevated',
-            ]
-        );
-
-        // Create alerts for device 3
-        Alert::firstOrCreate(
-            [
-                'device_id' => $device3->id,
-                'parameter_name' => 'power',
-                'value' => 2200,
-                'severity' => 'warning',
-            ],
-            [
-                'timestamp' => now()->subHours(3),
-                'resolved' => false,
-                'message' => 'Power consumption above normal',
-            ]
-        );
-
-        // Create alerts for device 4
-        Alert::firstOrCreate(
-            [
-                'device_id' => $device4->id,
-                'parameter_name' => 'frequency',
-                'value' => 48,
-                'severity' => 'critical',
-            ],
-            [
-                'timestamp' => now()->subMinutes(30),
-                'resolved' => false,
-                'message' => 'Frequency critically low',
-            ]
-        );
-    }
 }

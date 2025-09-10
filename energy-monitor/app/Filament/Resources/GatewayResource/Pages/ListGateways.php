@@ -16,4 +16,9 @@ class ListGateways extends ListRecords
             Actions\CreateAction::make(),
         ];
     }
+
+    public function getRefreshInterval(): ?int
+    {
+        return 30; // Auto-refresh every 30 seconds
+    }
 }

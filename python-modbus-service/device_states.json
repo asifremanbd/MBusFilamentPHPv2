@@ -1,0 +1,93 @@
+{
+  "cycle_count": 15,
+  "device_states": {
+    "1": {
+      "status": "online",
+      "consecutive_failures": 0,
+      "total_attempts": 2,
+      "total_successes": 1,
+      "last_success": "2025-08-30T09:29:13.011793+00:00",
+      "last_failure": "2025-08-27T10:54:11.915554+00:00"
+    },
+    "2": {
+      "status": "unknown",
+      "consecutive_failures": 1,
+      "total_attempts": 1,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-08-27T10:54:24.206474+00:00"
+    },
+    "3": {
+      "status": "unknown",
+      "consecutive_failures": 1,
+      "total_attempts": 1,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-08-27T10:54:36.527255+00:00"
+    },
+    "4": {
+      "status": "unknown",
+      "consecutive_failures": 1,
+      "total_attempts": 1,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-08-27T10:54:48.759764+00:00"
+    },
+    "5": {
+      "status": "offline",
+      "consecutive_failures": 3,
+      "total_attempts": 11,
+      "total_successes": 5,
+      "last_success": "2025-08-31T05:49:30.885790+00:00",
+      "last_failure": "2025-09-10T09:04:10.450064+00:00"
+    },
+    "6": {
+      "status": "online",
+      "consecutive_failures": 0,
+      "total_attempts": 5,
+      "total_successes": 4,
+      "last_success": "2025-08-27T11:49:40.436748+00:00",
+      "last_failure": "2025-08-27T10:55:13.390476+00:00"
+    },
+    "7": {
+      "status": "unknown",
+      "consecutive_failures": 1,
+      "total_attempts": 1,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-08-27T10:55:25.813881+00:00"
+    },
+    "8": {
+      "status": "unknown",
+      "consecutive_failures": 1,
+      "total_attempts": 1,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-08-27T10:55:38.070847+00:00"
+    },
+    "16": {
+      "status": "unknown",
+      "consecutive_failures": 2,
+      "total_attempts": 2,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-09-10T09:04:19.963594+00:00"
+    },
+    "17": {
+      "status": "unknown",
+      "consecutive_failures": 2,
+      "total_attempts": 2,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-09-10T09:04:32.414407+00:00"
+    },
+    "18": {
+      "status": "unknown",
+      "consecutive_failures": 2,
+      "total_attempts": 2,
+      "total_successes": 0,
+      "last_success": null,
+      "last_failure": "2025-09-10T09:04:44.750898+00:00"
+    }
+  }
+}

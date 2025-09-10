@@ -1,307 +1,134 @@
 [
   {
-    "device_id": 1,
-    "ip": "10.225.57.5",
+    "device_id": 5,
+    "ip": "192.168.1.1",
     "port": 502,
     "slave_id": 1,
     "timeout": 10,
     "registers": [
       {
-        "address": 40001,
-        "parameter": "Voltage (L-N)",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "V",
-        "description": "Line to Neutral Voltage"
-      },
-      {
-        "address": 40003,
-        "parameter": "Current",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "A",
-        "description": "Current Reading"
-      },
-      {
-        "address": 40005,
-        "parameter": "Active Power",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "kW",
-        "description": "Active Power Consumption"
-      },
-      {
-        "address": 40007,
-        "parameter": "Total Energy",
+        "address": 1153,
+        "parameter": "total_kwh",
         "data_type": "float",
         "scale": 1.0,
         "unit": "kWh",
-        "description": "Total Energy Consumption"
-      }
-    ]
-  },
-  {
-    "device_id": 2,
-    "ip": "192.168.100.11",
-    "port": 502,
-    "slave_id": 2,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Flow Rate",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "L/min",
-        "description": "Water Flow Rate"
+        "description": "Total energy consumption in kWh"
       },
       {
-        "address": 40003,
-        "parameter": "Total Volume",
+        "address": 1155,
+        "parameter": "total_active_power_w",
         "data_type": "float",
         "scale": 1.0,
-        "unit": "L",
-        "description": "Total Water Volume"
-      }
-    ]
-  },
-  {
-    "device_id": 3,
-    "ip": "192.168.100.12",
-    "port": 502,
-    "slave_id": 3,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Power Consumption",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "kW",
-        "description": "AC Unit 1 Power"
+        "unit": "W",
+        "description": "Total active power in watts"
       },
       {
-        "address": 40003,
-        "parameter": "Runtime",
-        "data_type": "uint32",
-        "scale": 1.0,
-        "unit": "hours",
-        "description": "AC Unit 1 Runtime"
-      }
-    ]
-  },
-  {
-    "device_id": 4,
-    "ip": "192.168.100.13",
-    "port": 502,
-    "slave_id": 4,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Voltage (L-N)",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "V",
-        "description": "Line to Neutral Voltage"
-      },
-      {
-        "address": 40003,
-        "parameter": "Active Power",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "kW",
-        "description": "Active Power Consumption"
-      }
-    ]
-  },
-  {
-    "device_id": 5,
-    "ip": "192.168.100.14",
-    "port": 502,
-    "slave_id": 5,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Power Usage",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "kW",
-        "description": "Heater 1 Power"
-      }
-    ]
-  },
-  {
-    "device_id": 6,
-    "ip": "192.168.100.15",
-    "port": 502,
-    "slave_id": 6,
-    "timeout": 10,
-    "registers": [
-      {
-        "address": 40001,
-        "parameter": "Voltage (L-N)",
-        "data_type": "float",
-        "scale": 1.0,
-        "unit": "V",
-        "description": "Line to Neutral Voltage"
-      },
-      {
-        "address": 40003,
-        "parameter": "Current",
+        "address": 1157,
+        "parameter": "current_l1",
         "data_type": "float",
         "scale": 1.0,
         "unit": "A",
-        "description": "Current Reading"
+        "description": "Line 1 current"
       },
       {
-        "address": 40005,
-        "parameter": "Active Power",
+        "address": 1154,
+        "parameter": "voltage_l1_n",
         "data_type": "float",
         "scale": 1.0,
-        "unit": "kW",
-        "description": "Active Power Consumption"
-      },
+        "unit": "V",
+        "description": "Line 1 to neutral voltage"
+      }
+    ]
+  },
+  {
+    "device_id": 16,
+    "ip": "192.168.1.2",
+    "port": 502,
+    "slave_id": 1,
+    "timeout": 10,
+    "registers": [
       {
-        "address": 40007,
-        "parameter": "Total Energy",
+        "address": 1033,
+        "parameter": "total_power",
         "data_type": "float",
         "scale": 1.0,
         "unit": "kWh",
-        "description": "Total Energy Consumption"
+        "description": "Total power consumption"
       }
     ]
   },
   {
-    "device_id": 7,
-    "ip": "192.168.100.16",
+    "device_id": 17,
+    "ip": "192.168.1.3",
     "port": 502,
-    "slave_id": 7,
+    "slave_id": 1,
     "timeout": 10,
     "registers": [
       {
-        "address": 40001,
-        "parameter": "Flow Rate",
+        "address": 1153,
+        "parameter": "total_kwh",
         "data_type": "float",
         "scale": 1.0,
-        "unit": "L/min",
-        "description": "Water Flow Rate"
+        "unit": "kWh",
+        "description": "Total energy consumption in kWh"
       },
       {
-        "address": 40003,
-        "parameter": "Total Volume",
+        "address": 1155,
+        "parameter": "total_active_power_w",
         "data_type": "float",
         "scale": 1.0,
-        "unit": "L",
-        "description": "Total Water Volume"
+        "unit": "W",
+        "description": "Total active power in watts"
+      },
+      {
+        "address": 1157,
+        "parameter": "current_l1",
+        "data_type": "float",
+        "scale": 1.0,
+        "unit": "A",
+        "description": "Line 1 current"
       }
     ]
   },
   {
-    "device_id": 8,
-    "ip": "192.168.100.17",
+    "device_id": 18,
+    "ip": "192.168.1.4",
     "port": 502,
-    "slave_id": 8,
+    "slave_id": 1,
     "timeout": 10,
     "registers": [
       {
-        "address": 40001,
-        "parameter": "Power Consumption",
+        "address": 1153,
+        "parameter": "total_kwh",
         "data_type": "float",
         "scale": 1.0,
-        "unit": "kW",
-        "description": "AC Unit 1 Power"
+        "unit": "kWh",
+        "description": "Total energy consumption in kWh"
       },
       {
-        "address": 40003,
-        "parameter": "Runtime",
-        "data_type": "uint32",
+        "address": 1155,
+        "parameter": "total_active_power_w",
+        "data_type": "float",
         "scale": 1.0,
-        "unit": "hours",
-        "description": "AC Unit 1 Runtime"
-      }
-    ]
-  },
-  {
-    "device_id": 9,
-    "ip": "192.168.1.1",
-    "port": 502,
-    "slave_id": 3,
-    "timeout": 15,
-    "registers": [
-      {
-        "address": 1,
-        "parameter": "Digital Input 1",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "",
-        "description": "Digital Input 1 Status"
+        "unit": "W",
+        "description": "Total active power in watts"
       },
       {
-        "address": 2,
-        "parameter": "Digital Input 2",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "",
-        "description": "Digital Input 2 Status"
-      },
-      {
-        "address": 3,
-        "parameter": "Digital Output 1",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "",
-        "description": "Digital Output 1 Status"
-      },
-      {
-        "address": 4,
-        "parameter": "Digital Output 2",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "",
-        "description": "Digital Output 2 Status"
-      },
-      {
-        "address": 5,
-        "parameter": "Analog Input 1",
-        "data_type": "uint16",
+        "address": 1154,
+        "parameter": "voltage_l1_n",
+        "data_type": "float",
         "scale": 1.0,
         "unit": "V",
-        "description": "Analog Input 1 Voltage"
+        "description": "Line 1 to neutral voltage"
       },
       {
-        "address": 6,
-        "parameter": "Analog Input 2",
-        "data_type": "uint16",
-        "scale": 0.01,
-        "unit": "V",
-        "description": "Analog Input 2 Voltage"
-      },
-      {
-        "address": 64,
-        "parameter": "GSM Signal Strength",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "dBm",
-        "description": "GSM Signal Strength"
-      },
-      {
-        "address": 65,
-        "parameter": "Connection State",
-        "data_type": "uint16",
+        "address": 1156,
+        "parameter": "power_factor",
+        "data_type": "float",
         "scale": 1.0,
         "unit": "",
-        "description": "Connection State"
-      },
-      {
-        "address": 200,
-        "parameter": "System Status",
-        "data_type": "uint16",
-        "scale": 1.0,
-        "unit": "",
-        "description": "System Status Register"
+        "description": "Power factor"
       }
     ]
   }
-] 
+]

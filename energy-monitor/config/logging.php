@@ -54,7 +54,7 @@ return [
     'channels' => [
         'stack' => [
             'driver' => 'stack',
-            'channels' => ['single'],
+            'channels' => ['single', 'security'],
             'ignore_exceptions' => false,
         ],
         
@@ -63,6 +63,30 @@ return [
             'path' => storage_path('logs/security.log'),
             'level' => 'info',
             'days' => 30,
+            'replace_placeholders' => true,
+        ],
+        
+        'audit' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/audit.log'),
+            'level' => 'info',
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+        
+        'performance' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/performance.log'),
+            'level' => 'info',
+            'days' => 14,
+            'replace_placeholders' => true,
+        ],
+        
+        'database' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/database.log'),
+            'level' => 'warning',
+            'days' => 14,
             'replace_placeholders' => true,
         ],
 

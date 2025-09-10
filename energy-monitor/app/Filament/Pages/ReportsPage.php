@@ -63,7 +63,7 @@ class ReportsPage extends Page implements HasForms
                             
                         Forms\Components\Select::make('reportData.gateway_filter')
                             ->label('Gateway Filter')
-                            ->options(Gateway::pluck('name', 'id')->prepend('All Gateways', null))
+                            ->options(Gateway::forCurrentEnvironment()->pluck('name', 'id')->prepend('All Gateways', null))
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(fn () => $this->generateReports()),
@@ -87,12 +87,13 @@ class ReportsPage extends Page implements HasForms
                             
                         Forms\Components\Select::make('reportData.parameter_filter')
                             ->label('Parameter Filter')
-                            ->options(function () {
-                                return Reading::distinct()
-                                    ->join('registers', 'readings.register_id', '=', 'registers.id')
-                                    ->pluck('registers.parameter_name', 'registers.parameter_name')
-                                    ->prepend('All Parameters', null);
-                            })
+                            ->options([
+                                null => 'All Parameters',
+                                'energy' => 'Energy (kWh)',
+                                'power' => 'Power (kW)',
+                                'voltage' => 'Voltage (V)',
+                                'current' => 'Current (A)',
+                            ])
                             ->searchable()
                             ->live()
                             ->afterStateUpdated(fn () => $this->generateReports()),
@@ -138,8 +139,7 @@ class ReportsPage extends Page implements HasForms
     {
         [$startDate, $endDate] = $dateRange;
         
-        $query = Reading::whereBetween('timestamp', [$startDate, $endDate])
-            ->join('registers', 'readings.register_id', '=', 'registers.id')
+        $query = Reading::whereBetween('ts', [$startDate, $endDate])
             ->join('devices', 'readings.device_id', '=', 'devices.id');
             
         // Apply filters
@@ -151,36 +151,32 @@ class ReportsPage extends Page implements HasForms
             $query->where('readings.device_id', $this->reportData['device_filter']);
         }
         
-        if ($this->reportData['parameter_filter']) {
-            $query->where('registers.parameter_name', $this->reportData['parameter_filter']);
-        }
-        
         // Energy consumption by device
         $consumptionByDevice = $query->clone()
-            ->where('registers.parameter_name', 'LIKE', '%Energy%')
-            ->select('devices.name', DB::raw('AVG(readings.value) as avg_consumption'))
+            ->whereNotNull('energy_kwh')
+            ->select('devices.name', DB::raw('AVG(readings.energy_kwh) as avg_consumption'))
             ->groupBy('devices.id', 'devices.name')
             ->orderBy('avg_consumption', 'desc')
             ->get();
             
         // Peak consumption times
         $peakTimes = $query->clone()
-            ->where('registers.parameter_name', 'LIKE', '%Power%')
-            ->select(DB::raw('HOUR(timestamp) as hour'), DB::raw('AVG(readings.value) as avg_power'))
-            ->groupBy(DB::raw('HOUR(timestamp)'))
+            ->whereNotNull('power_kw')
+            ->select(DB::raw('HOUR(ts) as hour'), DB::raw('AVG(readings.power_kw) as avg_power'))
+            ->groupBy(DB::raw('HOUR(ts)'))
             ->orderBy('avg_power', 'desc')
             ->limit(5)
             ->get();
             
         return [
             'total_consumption' => $query->clone()
-                ->where('registers.parameter_name', 'LIKE', '%Energy%')
-                ->sum('readings.value'),
+                ->whereNotNull('energy_kwh')
+                ->sum('readings.energy_kwh'),
             'consumption_by_device' => $consumptionByDevice,
             'peak_times' => $peakTimes,
             'average_power' => $query->clone()
-                ->where('registers.parameter_name', 'LIKE', '%Power%')
-                ->avg('readings.value'),
+                ->whereNotNull('power_kw')
+                ->avg('readings.power_kw'),
         ];
     }
     
@@ -191,13 +187,13 @@ class ReportsPage extends Page implements HasForms
         // Device uptime
         $totalDevices = Device::count();
         $activeDevices = Device::whereHas('readings', function ($query) use ($startDate, $endDate) {
-            $query->whereBetween('timestamp', [$startDate, $endDate]);
+            $query->whereBetween('ts', [$startDate, $endDate]);
         })->count();
         
         // Gateway status
         $gatewayStatus = Gateway::withCount(['devices', 'devices as active_devices_count' => function ($query) use ($startDate, $endDate) {
             $query->whereHas('readings', function ($q) use ($startDate, $endDate) {
-                $q->whereBetween('timestamp', [$startDate, $endDate]);
+                $q->whereBetween('ts', [$startDate, $endDate]);
             });
         }])->get();
         
@@ -206,7 +202,7 @@ class ReportsPage extends Page implements HasForms
             'total_devices' => $totalDevices,
             'active_devices' => $activeDevices,
             'gateway_status' => $gatewayStatus,
-            'data_points_collected' => Reading::whereBetween('timestamp', [$startDate, $endDate])->count(),
+            'data_points_collected' => Reading::whereBetween('ts', [$startDate, $endDate])->count(),
         ];
     }
     
@@ -215,25 +211,24 @@ class ReportsPage extends Page implements HasForms
         [$startDate, $endDate] = $dateRange;
         
         // Most monitored parameters
-        $topParameters = Reading::whereBetween('timestamp', [$startDate, $endDate])
-            ->join('registers', 'readings.register_id', '=', 'registers.id')
-            ->select('registers.parameter_name', DB::raw('COUNT(*) as reading_count'))
-            ->groupBy('registers.parameter_name')
-            ->orderBy('reading_count', 'desc')
-            ->limit(10)
-            ->get();
+        $topParameters = collect([
+            ['parameter_name' => 'Energy (kWh)', 'reading_count' => Reading::whereBetween('ts', [$startDate, $endDate])->whereNotNull('energy_kwh')->count()],
+            ['parameter_name' => 'Power (kW)', 'reading_count' => Reading::whereBetween('ts', [$startDate, $endDate])->whereNotNull('power_kw')->count()],
+            ['parameter_name' => 'Voltage (V)', 'reading_count' => Reading::whereBetween('ts', [$startDate, $endDate])->whereNotNull('voltage')->count()],
+            ['parameter_name' => 'Current (A)', 'reading_count' => Reading::whereBetween('ts', [$startDate, $endDate])->whereNotNull('current')->count()],
+        ])->sortByDesc('reading_count')->take(10);
             
         // Daily reading trends
-        $dailyTrends = Reading::whereBetween('timestamp', [$startDate, $endDate])
-            ->select(DB::raw('DATE(timestamp) as date'), DB::raw('COUNT(*) as reading_count'))
-            ->groupBy(DB::raw('DATE(timestamp)'))
+        $dailyTrends = Reading::whereBetween('ts', [$startDate, $endDate])
+            ->select(DB::raw('DATE(ts) as date'), DB::raw('COUNT(*) as reading_count'))
+            ->groupBy(DB::raw('DATE(ts)'))
             ->orderBy('date')
             ->get();
             
         return [
             'top_parameters' => $topParameters,
             'daily_trends' => $dailyTrends,
-            'total_readings' => Reading::whereBetween('timestamp', [$startDate, $endDate])->count(),
+            'total_readings' => Reading::whereBetween('ts', [$startDate, $endDate])->count(),
         ];
     }
     
@@ -241,7 +236,7 @@ class ReportsPage extends Page implements HasForms
     {
         [$startDate, $endDate] = $dateRange;
         
-        $alerts = Alert::whereBetween('timestamp', [$startDate, $endDate]);
+        $alerts = Alert::whereBetween('created_at', [$startDate, $endDate]);
         
         // Apply device filter if set
         if ($this->reportData['device_filter']) {

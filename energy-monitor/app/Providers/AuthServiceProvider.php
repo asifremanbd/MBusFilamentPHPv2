@@ -17,6 +17,9 @@ class AuthServiceProvider extends ServiceProvider
         \App\Models\Gateway::class => \App\Policies\GatewayPolicy::class,
         \App\Models\Alert::class => \App\Policies\AlertPolicy::class,
         \App\Models\User::class => \App\Policies\UserPolicy::class,
+        \App\Models\Site::class => \App\Policies\SitePolicy::class,
+        \App\Models\AlertRule::class => \App\Policies\AlertRulePolicy::class,
+        \App\Models\NotificationTarget::class => \App\Policies\NotificationTargetPolicy::class,
     ];
 
     /**

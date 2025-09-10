@@ -60,20 +60,6 @@ class UserProfile extends Page
                     ])
                     ->columns(2),
                 
-                Forms\Components\Section::make('Notification Preferences')
-                    ->schema([
-                        Forms\Components\Toggle::make('userData.email_notifications')
-                            ->label('Enable Email Notifications')
-                            ->helperText('Receive alert notifications via email'),
-                        Forms\Components\Toggle::make('userData.sms_notifications')
-                            ->label('Enable SMS Notifications')
-                            ->helperText('Receive alert notifications via SMS (requires phone number)'),
-                        Forms\Components\Toggle::make('userData.notification_critical_only')
-                            ->label('Critical Alerts Only')
-                            ->helperText('Only receive critical severity alerts'),
-                    ])
-                    ->columns(3),
-                
                 Forms\Components\Section::make('Change Password')
                     ->schema([
                         Forms\Components\TextInput::make('userData.current_password')

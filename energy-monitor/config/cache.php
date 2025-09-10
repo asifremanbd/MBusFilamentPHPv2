@@ -80,6 +80,29 @@ return [
             'lock_connection' => 'default',
         ],
 
+        // High-performance cache for frequently accessed data
+        'redis_fast' => [
+            'driver' => 'redis',
+            'connection' => 'cache',
+            'lock_connection' => 'default',
+            'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_fast_'),
+        ],
+
+        // Long-term cache for static data
+        'redis_long' => [
+            'driver' => 'redis',
+            'connection' => 'cache',
+            'lock_connection' => 'default',
+            'prefix' => env('CACHE_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_long_'),
+        ],
+
+        // Session cache
+        'redis_session' => [
+            'driver' => 'redis',
+            'connection' => 'session',
+            'lock_connection' => 'default',
+        ],
+
         'dynamodb' => [
             'driver' => 'dynamodb',
             'key' => env('AWS_ACCESS_KEY_ID'),
